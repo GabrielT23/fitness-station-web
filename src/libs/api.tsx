@@ -72,7 +72,11 @@ export function setupAPIClient() {
   const baseURL = process.env.NEXT_PUBLIC_API_URL;
 
   if (!baseURL) {
-    throw new Error("Não foi possível carregar API_BASE_URL");
+    // During SSR/build NEXT_PUBLIC_API_URL may not be injected yet; only throw in the browser.
+    if (typeof window !== "undefined") {
+      throw new Error("Não foi possível carregar API_BASE_URL");
+    }
+    return axios.create({ baseURL: "", timeout: REQUEST_TIMEOUT_MS });
   }
 
   const api = axios.create({ baseURL, timeout: REQUEST_TIMEOUT_MS });
