@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { listUsers, User } from "@/services/usersServices";
 import { toast } from "react-toastify";
 import dayjs from "dayjs";
+import { IconAlert, IconChevronRight, IconClipboard } from "@/components/landing/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState, LoadingState } from "@/components/ui/States";
+import { SearchField } from "@/components/ui/Filters";
+import { focusRingClass } from "@/components/ui/styles";
 
 export default function AvaliacoesAdminPage() {
-  const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -30,95 +34,68 @@ export default function AvaliacoesAdminPage() {
     return () => { cancelled = true; };
   }, []);
 
-  const filtered = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(query.toLowerCase()) ||
-      u.username.toLowerCase().includes(query.toLowerCase())
-  );
+  const filtered = users
+    .filter(
+      (u) =>
+        u.name.toLowerCase().includes(query.toLowerCase()) ||
+        u.username.toLowerCase().includes(query.toLowerCase())
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 to-white pb-16">
-      <div className="max-w-4xl mx-auto px-4 pt-6">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Fichas de Avaliação</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Selecione um aluno para gerenciar suas avaliações
-          </p>
-        </div>
+    <div className="mx-auto max-w-4xl">
+      <PageHeader title="Avaliações físicas" description="Escolha um aluno para ver, criar ou editar as avaliações." />
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar aluno por nome ou usuário..."
-            className="w-full px-4 py-3 pl-10 rounded-2xl border border-gray-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-400 transition"
-          />
-          <svg
-            className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5 pointer-events-none"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-          >
-            <circle cx="11" cy="11" r="7" strokeWidth="2" />
-            <path strokeWidth="2" strokeLinecap="round" d="M21 21l-4.35-4.35" />
-          </svg>
-        </div>
+      <SearchField
+        label="Buscar aluno"
+        placeholder="Buscar aluno por nome ou usuário"
+        value={query}
+        onChange={setQuery}
+        className="mb-5"
+      />
 
-        {loading ? (
-          <div className="text-center py-16 text-gray-400 animate-pulse">Carregando...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">Nenhum aluno encontrado.</div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((user) => {
-              const isOverdue = user.lastPayment
-                ? dayjs().diff(dayjs(user.lastPayment), "day") > 30
-                : true;
+      {loading ? (
+        <LoadingState rows={5} label="Carregando alunos…" />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon={<IconClipboard width={26} height={26} />}
+          title={users.length === 0 ? "Nenhum aluno cadastrado" : "Nenhum aluno encontrado"}
+          text={users.length === 0 ? "Cadastre alunos na tela de usuários." : "Tente outro nome."}
+        />
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          {filtered.map((user) => {
+            const isOverdue = user.lastPayment
+              ? dayjs().diff(dayjs(user.lastPayment), "day") > 30
+              : true;
 
-              return (
-                <div
-                  key={user.id}
-                  className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition"
+            return (
+              <li key={user.id}>
+                <Link
+                  href={`/avaliacoes/aluno/${user.id}`}
+                  className={`group flex items-center gap-4 px-4 py-3.5 hover:bg-canvas/60 sm:px-5 ${focusRingClass} focus-visible:outline-offset-[-2px]`}
                 >
-                  <div className="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-pink-600 font-bold text-sm">
-                      {user.name.charAt(0).toUpperCase()}
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-ink">{user.name}</span>
+                    <span className="block text-sm text-muted">@{user.username}</span>
+                  </span>
+                  {isOverdue && (
+                    <span className="hidden items-center gap-1 text-sm font-medium text-red-700 sm:inline-flex">
+                      <IconAlert width={15} height={15} />
+                      Pagamento pendente
                     </span>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-800 truncate">{user.name}</p>
-                    <p className="text-xs text-gray-400">@{user.username}</p>
-                  </div>
-
-                  <div className="hidden sm:flex items-center gap-3">
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        isOverdue ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
-                      }`}
-                    >
-                      {isOverdue ? "Não pago" : "Pago"}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => router.push(`/avaliacoes/aluno/${user.id}`)}
-                    className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-pink-600 text-white text-sm font-medium hover:bg-pink-700 transition"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                      <path strokeWidth="2" strokeLinecap="round" d="M9 17v-6a2 2 0 012-2h2a2 2 0 012 2v6m4 0H5" />
-                    </svg>
-                    Avaliações
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  )}
+                  <span className="hidden text-sm font-medium text-muted group-hover:text-ink md:inline">Avaliações</span>
+                  <IconChevronRight width={18} height={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

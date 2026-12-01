@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Estação Fitness",
+  title: "Espaço Fitness",
   description: "Seu treino, sua hora, seu lugar.",
 };
 

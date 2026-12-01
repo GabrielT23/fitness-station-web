@@ -1,15 +1,16 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { User } from "@/services/usersServices";
-import { FaEllipsisV } from "react-icons/fa";
 import { useUsers } from "@/hooks/useUsers";
 import dayjs from "dayjs";
 import { ConfirmDialog } from "../modals/ConfirmDialog";
+import { IconAlert, IconCheck, IconMore } from "@/components/landing/icons";
+import { focusRingClass, iconButtonClass } from "@/components/ui/styles";
 
 interface UserCardProps {
   user: User;
   onEdit: (user: User) => void;
   onDelete: (user: User) => void;
-  onAssignWorkoutSheet?: (user: User) => void; // Apenas para clientes
+  onAssignWorkoutSheet?: (user: User) => void;
 }
 
 export const UserCard: React.FC<UserCardProps> = ({
@@ -22,124 +23,119 @@ export const UserCard: React.FC<UserCardProps> = ({
   const [isConfirmPayment, setIsConfirmPayment] = useState(false);
   const { setPaymentUser } = useUsers();
   const menuRef = useRef<HTMLDivElement>(null);
-
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const isAdmin = user.role === "admin";
 
   const isPaymentOverdue = user.lastPayment
     ? dayjs().diff(dayjs(user.lastPayment), "day") > 30
     : true;
 
-  // Fechar o menu ao clicar fora
   useEffect(() => {
+    if (!isMenuOpen) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("[data-menu-item]")?.focus();
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setIsMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
         setIsMenuOpen(false);
+        buttonRef.current?.focus();
       }
     };
-
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [isMenuOpen]);
+
+  const run = (action: () => void) => () => {
+    action();
+    setIsMenuOpen(false);
+  };
+
+  const actions = [
+    { label: "Editar", onClick: () => onEdit(user) },
+    ...(onAssignWorkoutSheet ? [{ label: "Atribuir ficha", onClick: () => onAssignWorkoutSheet(user) }] : []),
+    ...(!isAdmin ? [{ label: "Registrar pagamento", onClick: () => setIsConfirmPayment(true) }] : []),
+    { label: "Excluir", onClick: () => onDelete(user), danger: true },
+  ];
 
   return (
-    <div className="bg-white p-4 rounded shadow-md w-full flex items-center relative">
-      {/* Flag de Administrador */}
-      {user.role === "admin" && (
-        <div className="absolute top-0 left-0 bg-yellow-500 text-white text-xs font-bold px-0 py-0 rounded-bl">
-          Administrador
-        </div>
-      )}
+    <article className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4">
+      <span
+        aria-hidden="true"
+        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-bold ${
+          isAdmin ? "bg-ink text-white" : "bg-brand-soft text-brand-strong"
+        }`}
+      >
+        {user.name.charAt(0).toUpperCase()}
+      </span>
 
-      {/* Texto do nome do usuário */}
-      <div className="flex-grow flex-wrap">
-        <h3 className="text-xl font-bold break-words">{user.name}</h3>
-        {user.role !== "admin" && (
-          <>
-            <p
-              className={`text-sm font-semibold ${
-                isPaymentOverdue ? "text-red-500" : "text-green-500"
-              }`}
-            >
-              {isPaymentOverdue ? "Não Pago" : "Pago"}
-            </p>
-            <p className="text-xs text-gray-500">
-              {user.lastPayment
-                ? `Último pagamento: ${dayjs(user.lastPayment).format("DD/MM/YYYY")}`
-                : "Sem registro de pagamento"}
-            </p>
-          </>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <h3 className="truncate font-semibold text-ink">{user.name}</h3>
+          <span className="text-sm text-muted">@{user.username}</span>
+        </div>
+        {isAdmin ? (
+          <p className="mt-0.5 text-sm text-muted">Administrador</p>
+        ) : (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm">
+            {isPaymentOverdue ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-red-700">
+                <IconAlert width={15} height={15} />
+                Pagamento pendente
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 font-medium text-green-700">
+                <IconCheck width={15} height={15} strokeWidth={2.5} />
+                Em dia
+              </span>
+            )}
+            <span className="text-muted">
+              · {user.lastPayment ? `último em ${dayjs(user.lastPayment).format("DD/MM/YYYY")}` : "sem registro"}
+            </span>
+          </p>
         )}
       </div>
 
-      {/* Botão de 3 pontinhos */}
-      <div className="relative flex-shrink-0" ref={menuRef}>
+      <div className="relative shrink-0" ref={menuRef}>
         <button
-          onClick={toggleMenu}
-          className="p-2 rounded-full hover:bg-gray-200 focus:outline-none"
+          ref={buttonRef}
+          type="button"
+          onClick={() => setIsMenuOpen((v) => !v)}
+          className={iconButtonClass()}
+          aria-label={`Ações para ${user.name}`}
+          aria-expanded={isMenuOpen}
+          aria-controls={menuId}
         >
-          <FaEllipsisV className="text-gray-600" />
+          <IconMore />
         </button>
 
-        {/* Menu suspenso */}
-        {isMenuOpen && (
-          <div className="absolute right-0 mt-2 w-40 bg-white border rounded shadow-md z-10">
-            <ul className="py-1">
-              <li>
-                <button
-                  onClick={() => {
-                    onEdit(user);
-                    setIsMenuOpen(false);
-                  }}
-                  className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
-                >
-                  Editar
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => {
-                    onDelete(user);
-                    setIsMenuOpen(false);
-                  }}
-                  className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
-                >
-                  Excluir
-                </button>
-              </li>
-              {onAssignWorkoutSheet && (
-                <li>
-                  <button
-                    onClick={() => {
-                      onAssignWorkoutSheet(user);
-                      setIsMenuOpen(false);
-                    }}
-                    className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
-                  >
-                    Atribuir Ficha
-                  </button>
-                </li>
-              )}
-              {user.role !== "admin" && (
-                <li>
-                  <button
-                    onClick={() => setIsConfirmPayment(true)}
-                    className="block w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
-                  >
-                    Atualizar Pagamento
-                  </button>
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
+        <div
+          id={menuId}
+          hidden={!isMenuOpen}
+          className="absolute right-0 z-20 mt-1 w-52 rounded-2xl border border-line bg-white p-1.5 shadow-xl shadow-black/5"
+        >
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              data-menu-item
+              onClick={run(a.onClick)}
+              className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm ${focusRingClass} focus-visible:outline-offset-[-2px] ${
+                a.danger ? "text-red-700 hover:bg-red-50" : "text-ink hover:bg-canvas"
+              }`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Diálogo de Confirmação de Pagamento */}
-      {user.role !== "admin" && (
+      {!isAdmin && (
         <ConfirmDialog
           isOpen={isConfirmPayment}
           onClose={() => setIsConfirmPayment(false)}
@@ -147,10 +143,12 @@ export const UserCard: React.FC<UserCardProps> = ({
             setPaymentUser(user.id);
             setIsConfirmPayment(false);
           }}
-          message={`Tem certeza de que deseja atualizar o pagamento do usuário ${user.name}?`}
-          title="Atualizar Pagamento"
+          title="Registrar pagamento"
+          message={`Deseja registrar o pagamento de ${user.name}?`}
+          confirmLabel="Registrar pagamento"
+          tone="primary"
         />
       )}
-    </div>
+    </article>
   );
 };

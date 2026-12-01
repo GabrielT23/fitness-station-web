@@ -1,16 +1,19 @@
-// components/ui/Input.tsx
 'use client'
+
+import { useId } from 'react'
+import { inputClass, labelClass } from '@/components/ui/styles'
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string
 }
 
-export const Input = ({ label, ...props }: InputProps) => (
-  <div className="w-full">
-    <label className="block text-sm font-medium mb-1">{label}</label>
-    <input
-      className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none"
-      {...props}
-    />
-  </div>
-)
+export const Input = ({ label, id, className = '', ...props }: InputProps) => {
+  const autoId = useId()
+  const inputId = id ?? autoId
+  return (
+    <div className="w-full">
+      <label htmlFor={inputId} className={labelClass}>{label}</label>
+      <input id={inputId} {...props} className={inputClass(false, className)} />
+    </div>
+  )
+}

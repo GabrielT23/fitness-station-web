@@ -1,6 +1,7 @@
 'use client'
 
-import React from 'react'
+import React, { useId } from 'react'
+import { inputClass, labelClass } from '@/components/ui/styles'
 
 interface Option {
   value: string
@@ -16,23 +17,25 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ label, options, hint, error, className = '', ...props }, ref) => {
-    const hasError = !!error
+  ({ label, options, hint, error, className = '', id, ...props }, ref) => {
+    const autoId = useId()
+    const selectId = id ?? autoId
+    const hasError = !!error || props['aria-invalid'] === 'true'
+    const messageId = `${selectId}-msg`
     return (
       <div className="w-full">
         {label && (
-          <label className={`block text-sm font-medium mb-1 ${hasError ? 'text-red-600' : 'text-gray-700'}`}>
+          <label htmlFor={selectId} className={labelClass}>
             {label}
           </label>
         )}
 
         <select
           ref={ref}
+          id={selectId}
+          aria-describedby={error || hint ? messageId : undefined}
           {...props}
-          className={`w-full px-4 py-3 rounded-xl border
-            ${hasError ? 'border-red-500 ring-1 ring-red-200' : 'border-gray-200'}
-            bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500
-            transition-colors ${className}`}
+          className={inputClass(hasError, `appearance-auto ${className}`)}
         >
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -41,10 +44,10 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
 
-        {hasError ? (
-          <p className="text-red-500 text-sm mt-1">{typeof error === 'string' ? error : 'Campo obrigatório'}</p>
+        {error ? (
+          <p id={messageId} className="mt-1.5 text-sm text-red-700">{typeof error === 'string' ? error : 'Campo obrigatório'}</p>
         ) : hint ? (
-          <p className="text-sm text-gray-500 mt-1">{hint}</p>
+          <p id={messageId} className="mt-1.5 text-sm text-muted">{hint}</p>
         ) : null}
       </div>
     )

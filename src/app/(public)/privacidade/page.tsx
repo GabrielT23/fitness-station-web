@@ -1,19 +1,34 @@
-export default function PrivacidadePage() {
+import type { Metadata } from "next";
+import { SiteHeader } from "@/components/landing/SiteHeader";
+import { IconWhatsapp } from "@/components/landing/icons";
+import { buttonClass } from "@/components/ui/styles";
+import { readSessionRole } from "@/libs/sessionRole";
+
+export const metadata: Metadata = {
+  title: "Política de privacidade | Espaço Fitness",
+};
+
+export default async function PrivacidadePage() {
+  const role = await readSessionRole();
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-pink-600 to-pink-400 py-12 px-4">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-3xl font-bold text-white mb-2">Política de Privacidade</h1>
-          <p className="text-pink-100 text-sm">Espaço Fitness — Última atualização: novembro de 2024</p>
+    <div className="min-h-dvh bg-white font-sans text-ink antialiased">
+      <SiteHeader role={role} />
+
+      <main id="conteudo">
+      <div className="bg-brand-soft px-4 py-12 sm:py-16">
+        <div className="mx-auto max-w-3xl">
+          <p className="text-sm font-semibold text-brand-strong">Espaço Fitness</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Política de privacidade</h1>
+          <p className="mt-2 text-sm text-muted">Última atualização: novembro de 2024</p>
         </div>
       </div>
 
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+      <div className="max-w-3xl mx-auto px-4 py-10 space-y-10 sm:py-14">
 
         {/* 1 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             1. Quem somos
           </h2>
           <p className="text-gray-600 leading-relaxed">
@@ -26,7 +41,7 @@ export default function PrivacidadePage() {
 
         {/* 2 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             2. Dados coletados
           </h2>
           <p className="text-gray-600 leading-relaxed mb-3">
@@ -51,7 +66,7 @@ export default function PrivacidadePage() {
 
         {/* 3 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             3. Criação de contas e dados obrigatórios
           </h2>
           <p className="text-gray-600 leading-relaxed mb-3">
@@ -68,7 +83,7 @@ export default function PrivacidadePage() {
 
         {/* 4 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             4. Finalidade do uso dos dados
           </h2>
           <p className="text-gray-600 leading-relaxed mb-3">Os dados são utilizados exclusivamente para:</p>
@@ -82,7 +97,7 @@ export default function PrivacidadePage() {
 
         {/* 5 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             5. Compartilhamento de dados
           </h2>
           <p className="text-gray-600 leading-relaxed">
@@ -95,7 +110,7 @@ export default function PrivacidadePage() {
 
         {/* 6 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             6. Segurança dos dados
           </h2>
           <p className="text-gray-600 leading-relaxed mb-3">
@@ -110,7 +125,7 @@ export default function PrivacidadePage() {
               { title: 'Controle de acesso', desc: 'Permissões separadas por perfil (admin/aluno)' },
               { title: 'Infraestrutura em nuvem', desc: 'Hospedagem em ambiente controlado e isolado' },
             ].map((item) => (
-              <div key={item.title} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+              <div key={item.title} className="rounded-2xl border border-line bg-white p-4">
                 <p className="font-semibold text-gray-800 text-sm">{item.title}</p>
                 <p className="text-gray-500 text-sm mt-1">{item.desc}</p>
               </div>
@@ -120,7 +135,7 @@ export default function PrivacidadePage() {
 
         {/* 7 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             7. Retenção e exclusão de dados
           </h2>
           <p className="text-gray-600 leading-relaxed">
@@ -133,7 +148,7 @@ export default function PrivacidadePage() {
 
         {/* 8 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             8. Seus direitos (LGPD — Lei 13.709/2018)
           </h2>
           <p className="text-gray-600 leading-relaxed mb-3">
@@ -148,8 +163,8 @@ export default function PrivacidadePage() {
               ['Revogação do consentimento', 'Retirar autorização para o tratamento dos dados'],
               ['Informação', 'Conhecer com quais entidades seus dados são compartilhados'],
             ].map(([title, desc]) => (
-              <div key={title} className="flex gap-3 items-start bg-pink-50 rounded-lg px-4 py-3">
-                <span className="text-pink-600 font-bold text-sm mt-0.5">✓</span>
+              <div key={title} className="flex gap-3 items-start rounded-xl bg-brand-soft px-4 py-3">
+                <span aria-hidden="true" className="text-brand font-bold text-sm mt-0.5">✓</span>
                 <p className="text-gray-700 text-sm">
                   <strong>{title}:</strong> {desc}
                 </p>
@@ -160,7 +175,7 @@ export default function PrivacidadePage() {
 
         {/* 9 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             9. Menores de idade
           </h2>
           <p className="text-gray-600 leading-relaxed">
@@ -172,7 +187,7 @@ export default function PrivacidadePage() {
 
         {/* 10 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             10. Alterações nesta política
           </h2>
           <p className="text-gray-600 leading-relaxed">
@@ -184,7 +199,7 @@ export default function PrivacidadePage() {
 
         {/* 11 */}
         <section>
-          <h2 className="text-xl font-bold text-gray-800 mb-3 border-l-4 border-pink-500 pl-3">
+          <h2 className="text-xl font-bold tracking-tight text-ink mb-3">
             11. Contato
           </h2>
           <p className="text-gray-600 leading-relaxed mb-4">
@@ -197,16 +212,19 @@ export default function PrivacidadePage() {
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-5 py-3 rounded-xl transition-colors"
+            className={buttonClass("primary", "lg")}
           >
+            <IconWhatsapp width={20} height={20} />
             Falar pelo WhatsApp
+            <span className="sr-only">(abre em nova aba)</span>
           </a>
         </section>
 
-        <div className="border-t border-gray-200 pt-6 text-center text-gray-400 text-xs">
+        <div className="border-t border-line pt-6 text-center text-muted text-xs">
           © {new Date().getFullYear()} Espaço Fitness. Todos os direitos reservados.
         </div>
       </div>
+      </main>
     </div>
   );
 }

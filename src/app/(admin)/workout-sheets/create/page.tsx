@@ -1,264 +1,3 @@
-// 'use client'
-
-// import { useCallback, useState } from 'react'
-// import { useWorkoutSheets } from '@/hooks/useWorkoutSheets'
-// import { useAuth } from '@/hooks/useAuth'
-// import { CreateWorkoutSheetRequest } from '@/services/workoutSheetService'
-// import { Select } from '@/components/inputs/Select'
-// import { Input } from '@/components/inputs/Input'
-// import { Button } from '@/components/buttons/Button'
-
-
-
-// export default function CreateWorkoutSheetPage() {
-//   const { addSheet } = useWorkoutSheets()
-//   const { user } = useAuth()
-//   const [isSubmitting, setIsSubmitting] = useState(false)
-  
-//   const [formData, setFormData] = useState<CreateWorkoutSheetRequest>({
-//     name: '',
-//     type: 'default',
-//     isActive: true,
-//     companyId: user?.companyId || '',
-//     workouts: []
-//   })
-
-//   const handleSubmit = useCallback(async (e: React.FormEvent) => {
-//     e.preventDefault()
-//     setIsSubmitting(true)
-//     try {
-//       await addSheet(formData)
-//       // Redirecionar ou mostrar sucesso
-//     } finally {
-//       setIsSubmitting(false)
-//     }
-//   }, [addSheet, formData])
-
-//   const addWorkout = () => {
-//     setFormData(prev => ({
-//       ...prev,
-//       workouts: [...prev.workouts || [], {
-//         name: '',
-//         exercises: []
-//       }]
-//     }))
-//   }
-
-//   const removeWorkout = (workoutIndex: number) => {
-//     setFormData(prev => ({
-//       ...prev,
-//       workouts: prev.workouts?.filter((_, index) => index !== workoutIndex) || []
-//     }))
-//   }
-
-//   const addExercise = (workoutIndex: number) => {
-//     setFormData(prev => {
-//       const newWorkouts = prev.workouts
-//         ? prev.workouts.map((workout, index) => {
-//             if (index === workoutIndex) {
-//               return {
-//                 ...workout,
-//                 exercises: [
-//                   ...workout.exercises,
-//                   {
-//                     name: '',
-//                     reps: 0,
-//                     sets: 0,
-//                     muscleGroup: '',
-//                     restPeriod: 0
-//                   }
-//                 ]
-//               };
-//             }
-//             return workout;
-//           })
-//         : [];
-//       return { ...prev, workouts: newWorkouts };
-//     });
-//   };
-  
-
-//   const removeExercise = (workoutIndex: number, exerciseIndex: number) => {
-//     setFormData(prev => {
-//       const newWorkouts = [...prev.workouts || []]
-//       newWorkouts[workoutIndex].exercises = newWorkouts[workoutIndex].exercises
-//         .filter((_, index) => index !== exerciseIndex)
-//       return { ...prev, workouts: newWorkouts }
-//     })
-//   }
-
-//   const updateWorkout = (workoutIndex: number, field: string, value: string) => {
-//     setFormData(prev => {
-//       const newWorkouts = [...prev.workouts || []]
-//       newWorkouts[workoutIndex] = { ...newWorkouts[workoutIndex], [field]: value }
-//       return { ...prev, workouts: newWorkouts }
-//     })
-//   }
-
-//   const updateExercise = (workoutIndex: number, exerciseIndex: number, field: string, value: string | number) => {
-//     setFormData(prev => {
-//       const newWorkouts = [...prev.workouts || []]
-//       const exercises = [...newWorkouts[workoutIndex].exercises]
-//       exercises[exerciseIndex] = { ...exercises[exerciseIndex], [field]: value }
-//       newWorkouts[workoutIndex].exercises = exercises
-//       return { ...prev, workouts: newWorkouts }
-//     })
-//   }
-
-
-//   return (
-//     <div className="max-w-4xl mx-auto p-4">
-//       <h1 className="text-2xl font-bold mb-6">Criar Nova Ficha de Treino </h1>
-      
-//       <form onSubmit={handleSubmit} className="space-y-6">
-//         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-//           <Input
-//             label="Nome da Ficha"
-//             value={formData.name}
-//             onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
-//             required
-//           />
-          
-//           <Select
-//             label="Tipo de Treino"
-//             value={formData.type}
-//             onChange={e => setFormData(prev => ({ ...prev, type: e.target.value }))}
-//             options={[
-//               { value: 'default', label: 'Padrão' },
-//               { value: 'custom', label: 'Personalizada' },
-//             ]}
-//           />
-          
-//           <div className="flex items-center gap-2">
-//             <input
-//               type="checkbox"
-//               checked={formData.isActive}
-//               onChange={e => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
-//               className="h-4 w-4"
-//             />
-//             <label>Ficha Ativa</label>
-//           </div>
-//         </div>
-
-//         <div className="space-y-4">
-//           {formData.workouts?.map((workout, workoutIndex) => (
-//             <div key={workoutIndex} className="p-4 border rounded-lg">
-//               <div className="flex justify-between items-center mb-4">
-//                 <h2 className="text-lg font-semibold">Treino {workoutIndex + 1}</h2>
-//                 <div className="flex gap-2">
-//                   <button
-//                     type="button"
-//                     onClick={() => addExercise(workoutIndex)}
-//                     className="text-sm bg-green-500 text-white px-3 py-1 rounded"
-//                   >
-//                     Adicionar Exercício
-//                   </button>
-//                   <button
-//                     type="button"
-//                     onClick={() => removeWorkout(workoutIndex)}
-//                     className="text-sm bg-red-500 text-white px-3 py-1 rounded"
-//                   >
-//                     Remover Treino
-//                   </button>
-//                 </div>
-//               </div>
-
-//               <Input
-//                 label="Nome do Treino"
-//                 value={workout.name}
-//                 onChange={e => updateWorkout(workoutIndex, 'name', e.target.value)}
-//                 required
-//               />
-
-//               {workout.exercises.map((exercise, exerciseIndex) => (
-//                 <div key={exerciseIndex} className="ml-4 p-4 border rounded mt-4">
-//                   <div className="flex justify-between items-center mb-4">
-//                     <h3 className="font-medium">Exercício {exerciseIndex + 1}</h3>
-//                     <button
-//                       type="button"
-//                       onClick={() => removeExercise(workoutIndex, exerciseIndex)}
-//                       className="text-sm bg-red-500 text-white px-2 py-1 rounded"
-//                     >
-//                       Remover Exercício
-//                     </button>
-//                   </div>
-//                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-//                     <Input
-//                       label="Nome do Exercício"
-//                       value={exercise.name}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'name', e.target.value)}
-//                       required
-//                     />
-//                     <Select
-//                       label="Grupo Muscular"
-//                       value={exercise.muscleGroup}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'muscleGroup', e.target.value)}
-//                       options={[
-//                         { value: 'CHEST', label: 'Peito' },
-//                         { value: 'BACK', label: 'Costas' },
-//                         { value: 'LEGS', label: 'Pernas' },
-//                         { value: 'SHOULDERS', label: 'Ombros' },
-//                         { value: 'ARMS', label: 'Braços' },
-//                         { value: 'CORE', label: 'Core' },
-//                       ]}
-//                       required
-//                     />
-//                     <Input
-//                       label="Séries"
-//                       type="number"
-//                       value={exercise.sets}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'sets', Number(e.target.value))}
-//                       required
-//                     />
-//                     <Input
-//                       label="Repetições"
-//                       type="number"
-//                       value={exercise.reps}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'reps', Number(e.target.value))}
-//                       required
-//                     />
-//                     <Input
-//                       label="Descanso (segundos)"
-//                       type="number"
-//                       value={exercise.restPeriod}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'restPeriod', Number(e.target.value))}
-//                       required
-//                     />
-//                     <Input
-//                       label="Link do Vídeo (opcional)"
-//                       value={exercise.videoLink || ''}
-//                       onChange={e => updateExercise(workoutIndex, exerciseIndex, 'videoLink', e.target.value)}
-//                     />
-//                   </div>
-//                 </div>
-//               ))}
-//             </div>
-//           ))}
-//         </div>
-
-//         <div className="flex flex-col gap-4">
-//           <Button
-//             type="button"
-//             onClick={addWorkout}
-//             variant="secondary"
-//             className="w-full"
-//           >
-//             Adicionar Novo Treino
-//           </Button>
-
-//           <Button
-//             type="submit"
-//             disabled={isSubmitting}
-//             className="w-full bg-blue-600 hover:bg-blue-700"
-//           >
-//             {isSubmitting ? 'Salvando...' : 'Salvar Ficha de Treino'}
-//           </Button>
-//         </div>
-//       </form>
-//     </div>
-//   )
-// }
-
 "use client";
 
 import React from "react";
@@ -268,9 +7,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { CreateWorkoutSheetRequest } from "@/services/workoutSheetService";
 import { Input } from "@/components/inputs/InputFormCreateWorkout";
 import { Select } from "@/components/inputs/SelectFormCreateWorkout";
-import { Button } from "@/components/buttons/Button";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { IconPlus, IconTrash } from "@/components/landing/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonClass, cardClass, iconButtonClass } from "@/components/ui/styles";
 
 type FormValues = CreateWorkoutSheetRequest;
 
@@ -283,10 +24,8 @@ const muscleOptions = [
   { value: "CORE", label: "Core" },
 ];
 
-/**
- * Componente principal - usa useFieldArray para `workouts`.
- * Cada WorkoutItem usa seu próprio useFieldArray para `workouts.${index}.exercises`
- */
+const NEW_EXERCISE = { name: "", reps: 1, sets: 1, muscleGroup: "CHEST", restPeriod: 30, videoLink: "" };
+
 export default function CreateWorkoutSheetPageRHForm() {
   const { addSheet } = useWorkoutSheets();
   const { user } = useAuth();
@@ -336,98 +75,79 @@ export default function CreateWorkoutSheetPageRHForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-100 to-pink-50 flex items-start justify-center p-6">
-      <div className="w-full max-w-4xl bg-white/95 backdrop-blur-md rounded-2xl shadow-lg p-6">
-        <h1 className="text-2xl font-bold text-pink-600 mb-4 text-center">
-          Criar Nova Ficha de Treino
-        </h1>
+    <>
+      <PageHeader backHref="/workout-sheets" title="Nova ficha de treino" description="Defina a ficha e monte os treinos com seus exercícios." />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Header inputs */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Input
-                label="Nome da Ficha"
-                {...register("name", { required: "Nome da ficha é obrigatório" })}
-                className={errors.name ? "border-red-500" : ""}
-                aria-invalid={errors.name ? "true" : "false"}
-              />
-              {errors.name && <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>}
-            </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pb-24">
+        <section aria-labelledby="dados-ficha" className={`${cardClass} p-5 sm:p-6`}>
+          <h2 id="dados-ficha" className="mb-4 text-base font-bold text-ink">Dados da ficha</h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Input
+              label="Nome da ficha"
+              placeholder="Ex.: Hipertrofia iniciante"
+              {...register("name", { required: "Nome da ficha é obrigatório" })}
+              aria-invalid={errors.name ? "true" : "false"}
+              error={errors.name?.message}
+            />
+            <Select
+              label="Tipo de treino"
+              {...register("type", { required: "Tipo é obrigatório" })}
+              options={[
+                { value: "default", label: "Padrão" },
+                { value: "custom", label: "Personalizada" },
+              ]}
+              aria-invalid={errors.type ? "true" : "false"}
+              error={errors.type?.message}
+            />
+            <label htmlFor="isActive" className="flex cursor-pointer items-center gap-3 md:col-span-2">
+              <input type="checkbox" {...register("isActive")} id="isActive" className="h-5 w-5 rounded accent-[var(--color-brand)]" />
+              <span>
+                <span className="block text-sm font-medium text-ink">Ficha ativa</span>
+                <span className="block text-sm text-muted">Fichas inativas ficam ocultas para os alunos.</span>
+              </span>
+            </label>
+          </div>
+        </section>
 
-            <div>
-              <Select
-                label="Tipo de Treino"
-                {...register("type", { required: "Tipo é obrigatório" })}
-                options={[
-                  { value: "default", label: "Padrão" },
-                  { value: "custom", label: "Personalizada" },
-                ]}
-                className={errors.type ? "border-red-500" : ""}
-                aria-invalid={errors.type ? "true" : "false"}
-              />
-              {errors.type && <p className="text-red-500 text-sm mt-1">{errors.type.message}</p>}
-            </div>
-
-            <div className="flex items-center gap-2 md:col-span-2">
-              <input
-                type="checkbox"
-                {...register("isActive")}
-                className="h-4 w-4 text-pink-600"
-                id="isActive"
-              />
-              <label htmlFor="isActive" className="font-medium text-gray-700">
-                Ficha Ativa
-              </label>
-            </div>
+        <section aria-labelledby="treinos" className="space-y-4">
+          <div className="flex items-baseline justify-between">
+            <h2 id="treinos" className="text-base font-bold text-ink">Treinos</h2>
+            <span className="text-sm text-muted tabular-nums">{workouts.length} {workouts.length === 1 ? "treino" : "treinos"}</span>
           </div>
 
-          {/* Workouts list */}
-          <div className="space-y-6">
-            {workouts.map((w, index) => (
-              <WorkoutItem
-                key={w.id}
-                index={index}
-                control={control}
-                register={register}
-                errors={errors}
-                removeWorkout={() => removeWorkout(index)}
-              />
-            ))}
+          {workouts.map((w, index) => (
+            <WorkoutItem
+              key={w.id}
+              index={index}
+              control={control}
+              register={register}
+              errors={errors}
+              removeWorkout={() => removeWorkout(index)}
+            />
+          ))}
 
-            <div>
-              <Button
-                type="button"
-                onClick={() =>
-                  appendWorkout({
-                    name: "",
-                    exercises: [{ name: "", reps: 1, sets: 1, muscleGroup: "CHEST", restPeriod: 30, videoLink: "" }],
-                  })
-                }
-                variant="secondary"
-                className="w-full"
-              >
-                + Adicionar Novo Treino
-              </Button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => appendWorkout({ name: "", exercises: [NEW_EXERCISE] })}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-line text-sm font-semibold text-brand-strong transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <IconPlus width={18} height={18} />
+            Adicionar treino
+          </button>
+        </section>
 
-          {/* Submit */}
-          <div className="flex flex-col gap-4">
-            <Button type="submit" disabled={isSubmitting} className="w-full bg-pink-600 text-white">
-              {isSubmitting ? "Salvando..." : "Salvar Ficha de Treino"}
-            </Button>
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 px-4 py-3 backdrop-blur-md md:left-64">
+          <div className="mx-auto flex max-w-6xl justify-end">
+            <button type="submit" disabled={isSubmitting} className={buttonClass("primary", "lg", "w-full sm:w-auto")}>
+              {isSubmitting ? "Salvando…" : "Salvar ficha de treino"}
+            </button>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </>
   );
 }
 
-/**
- * WorkoutItem - componente filho que gerencia seu próprio useFieldArray de exercises.
- * Recebe index, control e register do pai.
- */
 function WorkoutItem({
   index,
   control,
@@ -446,139 +166,119 @@ function WorkoutItem({
     name: `workouts.${index}.exercises` as const,
   });
 
+  const workoutErrors = errors.workouts?.[index];
+
   return (
-    <div className="bg-pink-50 p-4 rounded-xl shadow-inner">
-      <div className="flex justify-between items-center mb-3">
-        <h2 className="text-lg font-semibold text-pink-600">Treino {index + 1}</h2>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => appendExercise({ name: "", reps: 1, sets: 1, muscleGroup: "CHEST", restPeriod: 30, videoLink: "" })}
-            className="text-sm bg-green-500 text-white px-3 py-1 rounded"
-          >
-            Adicionar Exercício
-          </button>
-          <button type="button" onClick={removeWorkout} className="text-sm bg-red-500 text-white px-3 py-1 rounded">
-            Remover Treino
-          </button>
-        </div>
+    <div className={`${cardClass} overflow-hidden`}>
+      <div className="flex items-center gap-3 border-b border-line bg-canvas/60 px-5 py-3">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-ink text-sm font-bold text-white tabular-nums">{index + 1}</span>
+        <h3 className="flex-1 font-semibold text-ink">Treino {index + 1}</h3>
+        <button type="button" onClick={removeWorkout} className={iconButtonClass("danger")} aria-label={`Remover treino ${index + 1}`}>
+          <IconTrash width={18} height={18} />
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
+      <div className="space-y-5 p-5">
+        <div className="md:max-w-md">
           <Input
-            label="Nome do Treino"
+            label="Nome do treino"
+            placeholder="Ex.: Treino A — Peito e tríceps"
             {...register(`workouts.${index}.name` as const, { required: "Nome do treino é obrigatório" })}
-            className={errors.workouts?.[index]?.name ? "border-red-500" : ""}
-            aria-invalid={errors.workouts?.[index]?.name ? "true" : "false"}
+            aria-invalid={workoutErrors?.name ? "true" : "false"}
+            error={workoutErrors?.name?.message}
           />
-          {errors.workouts?.[index]?.name && (
-            <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.name!.message}</p>
-          )}
         </div>
-      </div>
 
-      {/* Exercises list */}
-      <div className="mt-4 space-y-4">
-        {exercises.map((ex, ei) => (
-          <div key={ex.id} className="bg-white p-4 rounded-lg shadow-sm">
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="font-medium">Exercício {ei + 1}</h3>
-              <button type="button" onClick={() => removeExercise(ei)} className="text-red-500">
-                Remover
-              </button>
-            </div>
+        <ol className="space-y-4">
+          {exercises.map((ex, ei) => {
+            const exErrors = workoutErrors?.exercises?.[ei];
+            return (
+              <li key={ex.id} className="rounded-xl border border-line p-4">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-sm font-semibold text-ink">Exercício {ei + 1}</p>
+                  <button
+                    type="button"
+                    onClick={() => removeExercise(ei)}
+                    className={buttonClass("ghost", "sm", "text-red-700 hover:bg-red-50 hover:text-red-700")}
+                  >
+                    Remover
+                  </button>
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Nome */}
-              <div>
-                <Input
-                  label="Nome do Exercício"
-                  {...register(`workouts.${index}.exercises.${ei}.name` as const, {
-                    required: "Nome do exercício é obrigatório",
-                  })}
-                  className={errors.workouts?.[index]?.exercises?.[ei]?.name ? "border-red-500" : ""}
-                />
-                {errors.workouts?.[index]?.exercises?.[ei]?.name && (
-                  <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.exercises![ei]!.name!.message}</p>
-                )}
-              </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <Input
+                      label="Nome do exercício"
+                      placeholder="Ex.: Supino reto"
+                      {...register(`workouts.${index}.exercises.${ei}.name` as const, { required: "Nome do exercício é obrigatório" })}
+                      error={exErrors?.name?.message}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <Select
+                      label="Grupo muscular"
+                      {...register(`workouts.${index}.exercises.${ei}.muscleGroup` as const, { required: "Grupo muscular obrigatório" })}
+                      options={muscleOptions}
+                      error={exErrors?.muscleGroup?.message}
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <Input
+                      label="Séries"
+                      type="number"
+                      inputMode="numeric"
+                      {...register(`workouts.${index}.exercises.${ei}.sets` as const, {
+                        required: "Séries obrigatórias",
+                        valueAsNumber: true,
+                        min: { value: 1, message: "Mínimo de 1 série" },
+                      })}
+                      error={exErrors?.sets?.message}
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <Input
+                      label="Repetições"
+                      type="number"
+                      inputMode="numeric"
+                      {...register(`workouts.${index}.exercises.${ei}.reps` as const, {
+                        required: "Repetições obrigatórias",
+                        valueAsNumber: true,
+                        min: { value: 1, message: "Mínimo de 1 repetição" },
+                      })}
+                      error={exErrors?.reps?.message}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-2">
+                    <Input
+                      label="Descanso (segundos)"
+                      type="number"
+                      inputMode="numeric"
+                      {...register(`workouts.${index}.exercises.${ei}.restPeriod` as const, {
+                        required: "Tempo de descanso obrigatório",
+                        valueAsNumber: true,
+                        min: { value: 0, message: "Descanso inválido" },
+                      })}
+                      error={exErrors?.restPeriod?.message}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 lg:col-span-6">
+                    <Input
+                      label="Link do vídeo (opcional)"
+                      placeholder="https://youtube.com/…"
+                      {...register(`workouts.${index}.exercises.${ei}.videoLink` as const)}
+                    />
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
 
-              {/* Muscle Group */}
-              <div>
-                <Select
-                  label="Grupo Muscular"
-                  {...register(`workouts.${index}.exercises.${ei}.muscleGroup` as const, {
-                    required: "Grupo muscular obrigatório",
-                  })}
-                  options={muscleOptions}
-                  className={errors.workouts?.[index]?.exercises?.[ei]?.muscleGroup ? "border-red-500" : ""}
-                />
-                {errors.workouts?.[index]?.exercises?.[ei]?.muscleGroup && (
-                  <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.exercises![ei]!.muscleGroup!.message}</p>
-                )}
-              </div>
-
-              {/* Sets */}
-              <div>
-                <Input
-                  label="Séries"
-                  type="number"
-                  {...register(`workouts.${index}.exercises.${ei}.sets` as const, {
-                    required: "Séries obrigatórias",
-                    valueAsNumber: true,
-                    min: { value: 1, message: "Séries deve ser >= 1" },
-                  })}
-                  className={errors.workouts?.[index]?.exercises?.[ei]?.sets ? "border-red-500" : ""}
-                />
-                {errors.workouts?.[index]?.exercises?.[ei]?.sets && (
-                  <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.exercises![ei]!.sets!.message}</p>
-                )}
-              </div>
-
-              {/* Reps */}
-              <div>
-                <Input
-                  label="Repetições"
-                  type="number"
-                  {...register(`workouts.${index}.exercises.${ei}.reps` as const, {
-                    required: "Repetições obrigatórias",
-                    valueAsNumber: true,
-                    min: { value: 1, message: "Repetições deve ser >= 1" },
-                  })}
-                  className={errors.workouts?.[index]?.exercises?.[ei]?.reps ? "border-red-500" : ""}
-                />
-                {errors.workouts?.[index]?.exercises?.[ei]?.reps && (
-                  <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.exercises![ei]!.reps!.message}</p>
-                )}
-              </div>
-
-              {/* Rest */}
-              <div>
-                <Input
-                  label="Descanso (segundos)"
-                  type="number"
-                  {...register(`workouts.${index}.exercises.${ei}.restPeriod` as const, {
-                    required: "Tempo de descanso obrigatório",
-                    valueAsNumber: true,
-                    min: { value: 0, message: "Descanso inválido" },
-                  })}
-                  className={errors.workouts?.[index]?.exercises?.[ei]?.restPeriod ? "border-red-500" : ""}
-                />
-                {errors.workouts?.[index]?.exercises?.[ei]?.restPeriod && (
-                  <p className="text-red-500 text-sm mt-1">{errors.workouts![index]!.exercises![ei]!.restPeriod!.message}</p>
-                )}
-              </div>
-
-              {/* Video (opcional) */}
-              <div className="md:col-span-2">
-                <Input label="Link do Vídeo (opcional)" {...register(`workouts.${index}.exercises.${ei}.videoLink` as const)} />
-              </div>
-            </div>
-          </div>
-        ))}
+        <button type="button" onClick={() => appendExercise(NEW_EXERCISE)} className={buttonClass("secondary", "sm")}>
+          <IconPlus width={16} height={16} />
+          Adicionar exercício
+        </button>
       </div>
     </div>
   );
 }
-

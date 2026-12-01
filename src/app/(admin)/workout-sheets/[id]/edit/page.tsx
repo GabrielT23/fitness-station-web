@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useId, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import {
@@ -24,6 +24,20 @@ import {
 import { listUsers, User } from "@/services/usersServices";
 import { useWorkoutSheets } from "@/hooks/useWorkoutSheets";
 import { ConfirmDialog } from "@/components/modals/ConfirmDialog";
+import {
+  IconCheck,
+  IconChevronDown,
+  IconClose,
+  IconEdit,
+  IconPlus,
+  IconTrash,
+  IconUserMinus,
+  IconUsers,
+  IconVideo,
+} from "@/components/landing/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState, LoadingState } from "@/components/ui/States";
+import { buttonClass, cardClass, focusRingClass, iconButtonClass, inputClass, labelClass } from "@/components/ui/styles";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -59,69 +73,7 @@ const EMPTY_EXERCISE: ExerciseForm = {
 
 type Tab = "info" | "workouts" | "users";
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-
-function IconBack() {
-  return (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-    </svg>
-  );
-}
-function IconChevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      className={`w-4 h-4 transition-transform duration-200 ${open ? "rotate-90" : ""}`}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-    >
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
-    </svg>
-  );
-}
-function IconEdit() {
-  return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  );
-}
-function IconTrash() {
-  return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <polyline strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points="3 6 5 6 21 6" />
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M10 11v6M14 11v6" />
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
-    </svg>
-  );
-}
-function IconCheck() {
-  return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <polyline strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-function IconX() {
-  return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <line strokeWidth="2" strokeLinecap="round" x1="18" y1="6" x2="6" y2="18" />
-      <line strokeWidth="2" strokeLinecap="round" x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  );
-}
-function IconUserMinus() {
-  return (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-      <path strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
-      <circle cx="9" cy="7" r="4" strokeWidth="2" />
-      <line strokeWidth="2" strokeLinecap="round" x1="23" y1="11" x2="17" y2="11" />
-    </svg>
-  );
-}
+const dashedAddClass = `flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-line text-sm font-semibold text-brand-strong transition-colors hover:bg-brand-soft ${focusRingClass}`;
 
 // ─── Exercise Inline Form ─────────────────────────────────────────────────────
 
@@ -140,30 +92,33 @@ function ExerciseFormInline({
   saving: boolean;
   title: string;
 }) {
+  const uid = useId();
   const field = (key: keyof ExerciseForm, value: string | number) =>
     onChange({ ...form, [key]: value });
 
   return (
-    <div className="bg-pink-50 rounded-xl p-4 space-y-3">
-      <p className="text-sm font-semibold text-pink-700">{title}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="space-y-4 rounded-2xl border border-brand-line bg-brand-soft/50 p-4">
+      <p className="text-sm font-bold text-ink">{title}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Nome do exercício *</label>
+          <label htmlFor={`${uid}-name`} className={labelClass}>Nome do exercício</label>
           <input
+            id={`${uid}-name`}
             autoFocus
             type="text"
             value={form.name}
             onChange={(e) => field("name", e.target.value)}
-            placeholder="Ex: Supino reto"
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            placeholder="Ex.: Supino reto"
+            className={inputClass()}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Grupo muscular *</label>
+          <label htmlFor={`${uid}-muscle`} className={labelClass}>Grupo muscular</label>
           <select
+            id={`${uid}-muscle`}
             value={form.muscleGroup}
             onChange={(e) => field("muscleGroup", e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className={inputClass(false, "appearance-auto")}
           >
             {MUSCLE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -171,59 +126,59 @@ function ExerciseFormInline({
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Séries *</label>
+          <label htmlFor={`${uid}-sets`} className={labelClass}>Séries</label>
           <input
+            id={`${uid}-sets`}
             type="number"
+            inputMode="numeric"
             min={1}
             value={form.sets}
             onChange={(e) => field("sets", Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className={inputClass()}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Repetições *</label>
+          <label htmlFor={`${uid}-reps`} className={labelClass}>Repetições</label>
           <input
+            id={`${uid}-reps`}
             type="number"
+            inputMode="numeric"
             min={1}
             value={form.reps}
             onChange={(e) => field("reps", Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className={inputClass()}
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Descanso (seg) *</label>
+          <label htmlFor={`${uid}-rest`} className={labelClass}>Descanso (segundos)</label>
           <input
+            id={`${uid}-rest`}
             type="number"
+            inputMode="numeric"
             min={0}
             value={form.restPeriod}
             onChange={(e) => field("restPeriod", Number(e.target.value))}
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className={inputClass()}
           />
         </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Link do vídeo</label>
+        <div className="sm:col-span-2">
+          <label htmlFor={`${uid}-video`} className={labelClass}>Link do vídeo (opcional)</label>
           <input
+            id={`${uid}-video`}
             type="url"
             value={form.videoLink}
             onChange={(e) => field("videoLink", e.target.value)}
-            placeholder="https://..."
-            className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            placeholder="https://…"
+            className={inputClass()}
           />
         </div>
       </div>
-      <div className="flex gap-2 justify-end pt-1">
-        <button
-          onClick={onCancel}
-          className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-50 transition"
-        >
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onCancel} className={buttonClass("secondary", "sm")}>
           Cancelar
         </button>
-        <button
-          onClick={onSave}
-          disabled={saving || !form.name.trim()}
-          className="px-4 py-1.5 rounded-lg bg-pink-600 text-white text-sm font-medium hover:bg-pink-700 disabled:opacity-60 transition"
-        >
-          {saving ? "Salvando..." : "Salvar"}
+        <button type="button" onClick={onSave} disabled={saving || !form.name.trim()} className={buttonClass("primary", "sm")}>
+          {saving ? "Salvando…" : "Salvar exercício"}
         </button>
       </div>
     </div>
@@ -283,69 +238,64 @@ function ExerciseRow({
 
   if (editing) {
     return (
-      <div className="p-3">
+      <li className="p-3">
         <ExerciseFormInline
           form={form}
           onChange={setForm}
           onSave={handleSave}
           onCancel={() => { setEditing(false); setForm({ name: exercise.name, reps: exercise.reps, sets: exercise.sets, muscleGroup: exercise.muscleGroup, restPeriod: exercise.restPeriod, videoLink: exercise.videoLink ?? "" }); }}
           saving={saving}
-          title="Editar Exercício"
+          title="Editar exercício"
         />
-      </div>
+      </li>
     );
   }
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition group">
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-gray-800 text-sm">{exercise.name}</span>
-          <span className="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full">
-            {muscleLabel(exercise.muscleGroup)}
-          </span>
-        </div>
-        <p className="text-xs text-gray-500 mt-0.5">
-          {exercise.sets} séries × {exercise.reps} rep • {exercise.restPeriod}s descanso
+    <li className="flex items-center gap-3 px-5 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium text-ink">{exercise.name}</p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted tabular-nums">
+          <span>{muscleLabel(exercise.muscleGroup)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{exercise.sets} × {exercise.reps}</span>
+          <span aria-hidden="true">·</span>
+          <span>{exercise.restPeriod}s de descanso</span>
           {exercise.videoLink && (
             <a
               href={exercise.videoLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-2 text-pink-500 underline"
-              onClick={(e) => e.stopPropagation()}
+              className="ml-1 inline-flex items-center gap-1 font-medium text-brand-strong hover:underline"
             >
-              Ver vídeo
+              <IconVideo width={15} height={15} />
+              Vídeo
             </a>
           )}
         </p>
       </div>
-      <div className="flex items-center gap-1 transition">
-        <button
-          onClick={() => setEditing(true)}
-          className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-500 transition"
-          title="Editar exercício"
-        >
-          <IconEdit />
-        </button>
-        <button
-          onClick={() => setConfirmDelete(true)}
-          disabled={deleting}
-          className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition disabled:opacity-50"
-          title="Excluir exercício"
-        >
-          <IconTrash />
-        </button>
-      </div>
+      <button type="button" onClick={() => setEditing(true)} className={iconButtonClass()} aria-label={`Editar exercício ${exercise.name}`}>
+        <IconEdit width={18} height={18} />
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirmDelete(true)}
+        disabled={deleting}
+        className={iconButtonClass("danger")}
+        aria-label={`Excluir exercício ${exercise.name}`}
+      >
+        <IconTrash width={18} height={18} />
+      </button>
 
       <ConfirmDialog
         isOpen={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
         title="Excluir exercício"
-        message={`Deseja excluir o exercício "${exercise.name}"? Esta ação é irreversível.`}
+        message={`Deseja excluir o exercício "${exercise.name}"? Esta ação não pode ser desfeita.`}
+        confirmLabel="Excluir exercício"
       />
-    </div>
+    </li>
   );
 }
 
@@ -369,6 +319,7 @@ function WorkoutCard({
   const [addingExercise, setAddingExercise] = useState(false);
   const [exerciseForm, setExerciseForm] = useState<ExerciseForm>(EMPTY_EXERCISE);
   const [savingExercise, setSavingExercise] = useState(false);
+  const contentId = useId();
 
   const handleSaveName = async () => {
     if (!nameValue.trim()) return;
@@ -448,77 +399,81 @@ function WorkoutCard({
     });
   };
 
+  const cancelRename = () => { setEditingName(false); setNameValue(workout.name); };
+  const count = workout.exercises.length;
+
   return (
-    <div className="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3">
-        <button
-          onClick={() => setExpanded((s) => !s)}
-          className="flex items-center gap-2 flex-1 text-left min-w-0"
-        >
-          <span className="text-pink-500 flex-shrink-0">
-            <IconChevron open={expanded} />
-          </span>
-
-          {editingName ? (
-            <input
-              autoFocus
-              type="text"
-              value={nameValue}
-              onChange={(e) => setNameValue(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveName();
-                if (e.key === "Escape") { setEditingName(false); setNameValue(workout.name); }
-              }}
-              onClick={(e) => e.stopPropagation()}
-              className="flex-1 px-2 py-1 rounded-lg border border-gray-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-pink-400"
-            />
-          ) : (
-            <span className="font-semibold text-gray-800 truncate">{workout.name}</span>
-          )}
-        </button>
-
-        <span className="text-xs text-gray-400 flex-shrink-0">
-          {workout.exercises.length} exercício{workout.exercises.length !== 1 ? "s" : ""}
-        </span>
-
-        <div className="flex items-center gap-1 flex-shrink-0">
-          {editingName ? (
-            <>
-              <button
-                onClick={handleSaveName}
-                disabled={savingName}
-                className="p-1.5 rounded-lg bg-pink-600 text-white hover:bg-pink-700 disabled:opacity-60 transition"
-                title="Salvar nome"
-              >
-                {savingName ? <span className="text-xs">...</span> : <IconCheck />}
-              </button>
-              <button
-                onClick={() => { setEditingName(false); setNameValue(workout.name); }}
-                className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition"
-                title="Cancelar"
-              >
-                <IconX />
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={() => { setEditingName(true); setExpanded(true); }}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 transition"
-              title="Editar nome do treino"
-            >
-              <IconEdit />
-            </button>
-          )}
+    <div className={`${cardClass} overflow-hidden`}>
+      <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
+        {editingName ? (
+          <input
+            autoFocus
+            type="text"
+            aria-label="Nome do treino"
+            value={nameValue}
+            onChange={(e) => setNameValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSaveName();
+              if (e.key === "Escape") cancelRename();
+            }}
+            className={inputClass(false, "h-10 flex-1 font-semibold")}
+          />
+        ) : (
           <button
-            onClick={() => setConfirmDeleteWorkout(true)}
-            disabled={deletingWorkout}
-            className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition disabled:opacity-50"
-            title="Excluir treino"
+            type="button"
+            onClick={() => setExpanded((s) => !s)}
+            aria-expanded={expanded}
+            aria-controls={contentId}
+            className={`flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-canvas/60 ${focusRingClass}`}
           >
-            <IconTrash />
+            <IconChevronDown
+              width={18}
+              height={18}
+              className={`shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? "" : "-rotate-90"}`}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold text-ink">{workout.name}</span>
+              <span className="block text-sm text-muted tabular-nums">
+                {count} {count === 1 ? "exercício" : "exercícios"}
+              </span>
+            </span>
           </button>
-        </div>
+        )}
+
+        {editingName ? (
+          <>
+            <button
+              type="button"
+              onClick={handleSaveName}
+              disabled={savingName}
+              className={buttonClass("primary", "sm")}
+            >
+              <IconCheck width={16} height={16} />
+              {savingName ? "Salvando…" : "Salvar"}
+            </button>
+            <button type="button" onClick={cancelRename} className={iconButtonClass()} aria-label="Cancelar edição do nome">
+              <IconClose width={18} height={18} />
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { setEditingName(true); setExpanded(true); }}
+            className={iconButtonClass()}
+            aria-label={`Renomear treino ${workout.name}`}
+          >
+            <IconEdit width={18} height={18} />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setConfirmDeleteWorkout(true)}
+          disabled={deletingWorkout}
+          className={iconButtonClass("danger")}
+          aria-label={`Excluir treino ${workout.name}`}
+        >
+          <IconTrash width={18} height={18} />
+        </button>
       </div>
 
       <ConfirmDialog
@@ -526,48 +481,44 @@ function WorkoutCard({
         onClose={() => setConfirmDeleteWorkout(false)}
         onConfirm={handleDeleteWorkout}
         title="Excluir treino"
-        message={`Deseja excluir o treino "${workout.name}" e todos os seus exercícios? Esta ação é irreversível.`}
+        message={`Deseja excluir o treino "${workout.name}" e todos os seus exercícios? Esta ação não pode ser desfeita.`}
+        confirmLabel="Excluir treino"
       />
 
-      {/* Expanded: exercises */}
-      {expanded && (
-        <div className="border-t border-gray-100">
-          {workout.exercises.length === 0 && !addingExercise && (
-            <p className="text-sm text-gray-400 text-center py-4">Nenhum exercício. Adicione o primeiro!</p>
+      <div id={contentId} hidden={!expanded} className="border-t border-line">
+        {workout.exercises.length === 0 && !addingExercise && (
+          <p className="px-5 py-5 text-center text-sm text-muted">Nenhum exercício ainda. Adicione o primeiro.</p>
+        )}
+
+        <ul className="divide-y divide-line">
+          {workout.exercises.map((ex) => (
+            <ExerciseRow
+              key={ex.id}
+              exercise={ex}
+              onUpdate={(updated) => handleExerciseUpdated(ex.id, updated)}
+              onDelete={() => handleExerciseDeleted(ex.id)}
+            />
+          ))}
+        </ul>
+
+        <div className="p-3">
+          {addingExercise ? (
+            <ExerciseFormInline
+              form={exerciseForm}
+              onChange={setExerciseForm}
+              onSave={handleAddExercise}
+              onCancel={() => { setAddingExercise(false); setExerciseForm(EMPTY_EXERCISE); }}
+              saving={savingExercise}
+              title="Novo exercício"
+            />
+          ) : (
+            <button type="button" onClick={() => setAddingExercise(true)} className={dashedAddClass}>
+              <IconPlus width={18} height={18} />
+              Adicionar exercício
+            </button>
           )}
-
-          <div className="divide-y divide-gray-100">
-            {workout.exercises.map((ex) => (
-              <ExerciseRow
-                key={ex.id}
-                exercise={ex}
-                onUpdate={(updated) => handleExerciseUpdated(ex.id, updated)}
-                onDelete={() => handleExerciseDeleted(ex.id)}
-              />
-            ))}
-          </div>
-
-          <div className="p-3">
-            {addingExercise ? (
-              <ExerciseFormInline
-                form={exerciseForm}
-                onChange={setExerciseForm}
-                onSave={handleAddExercise}
-                onCancel={() => { setAddingExercise(false); setExerciseForm(EMPTY_EXERCISE); }}
-                saving={savingExercise}
-                title="Novo Exercício"
-              />
-            ) : (
-              <button
-                onClick={() => setAddingExercise(true)}
-                className="w-full py-2 rounded-xl border-2 border-dashed border-pink-200 text-pink-500 text-sm hover:bg-pink-50 transition"
-              >
-                + Adicionar Exercício
-              </button>
-            )}
-          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -603,23 +554,25 @@ function InfoTab({
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
+    <div className={`${cardClass} space-y-5 p-5 sm:p-6`}>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Nome da Ficha</label>
+        <label htmlFor="sheet-name" className={labelClass}>Nome da ficha</label>
         <input
+          id="sheet-name"
           type="text"
           value={form.name}
           onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-          className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-400 transition"
+          className={inputClass()}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+        <label htmlFor="sheet-type" className={labelClass}>Tipo</label>
         <select
+          id="sheet-type"
           value={form.type}
           onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
-          className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-pink-400 transition bg-white"
+          className={inputClass(false, "appearance-auto")}
         >
           <option value="default">Padrão</option>
           <option value="custom">Personalizada</option>
@@ -628,35 +581,34 @@ function InfoTab({
 
       <div className="flex items-center gap-3">
         <button
+          type="button"
           role="switch"
           aria-checked={form.isActive}
+          aria-labelledby="sheet-active-label"
           onClick={() => setForm((p) => ({ ...p, isActive: !p.isActive }))}
-          className={`relative w-11 h-6 rounded-full transition-colors ${
-            form.isActive ? "bg-pink-500" : "bg-gray-300"
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${focusRingClass} ${
+            form.isActive ? "bg-brand" : "bg-gray-300"
           }`}
         >
           <span
-            className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+            className={`absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${
               form.isActive ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </button>
-        <span className="text-sm font-medium text-gray-700">
-          {form.isActive ? "Ficha Ativa" : "Ficha Inativa"}
+        <span id="sheet-active-label">
+          <span className="block text-sm font-medium text-ink">{form.isActive ? "Ficha ativa" : "Ficha inativa"}</span>
+          <span className="block text-sm text-muted">Fichas inativas ficam ocultas para os alunos.</span>
         </span>
       </div>
 
-      <div className="pt-2">
-        <p className="text-xs text-gray-400 mb-4">
-          Criada em {new Date(sheet.createdAt).toLocaleDateString("pt-BR")} •
-          Última atualização em {new Date(sheet.updatedAt).toLocaleDateString("pt-BR")}
+      <div className="flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted">
+          Criada em {new Date(sheet.createdAt).toLocaleDateString("pt-BR")} · atualizada em{" "}
+          {new Date(sheet.updatedAt).toLocaleDateString("pt-BR")}
         </p>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="w-full py-3 rounded-xl bg-pink-600 text-white font-semibold hover:bg-pink-700 disabled:opacity-60 transition"
-        >
-          {saving ? "Salvando..." : "Salvar Alterações"}
+        <button type="button" onClick={handleSave} disabled={saving} className={buttonClass("primary")}>
+          {saving ? "Salvando…" : "Salvar alterações"}
         </button>
       </div>
     </div>
@@ -692,13 +644,12 @@ function WorkoutsTab({
     }
   };
 
+  const cancelAdd = () => { setAddingWorkout(false); setNewWorkoutName(""); };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {sheet.workouts.length === 0 && !addingWorkout && (
-        <div className="text-center py-12 text-gray-500 bg-white rounded-2xl shadow-sm">
-          <p className="text-lg mb-1">Nenhum treino cadastrado.</p>
-          <p className="text-sm">Clique em &quot;+ Adicionar Treino&quot; para começar.</p>
-        </div>
+        <EmptyState title="Nenhum treino cadastrado" text="Adicione o primeiro treino desta ficha." />
       )}
 
       {sheet.workouts.map((workout) => (
@@ -711,39 +662,38 @@ function WorkoutsTab({
       ))}
 
       {addingWorkout ? (
-        <div className="bg-white rounded-2xl shadow-sm p-4 flex gap-2 border border-pink-100">
+        <div className={`${cardClass} flex flex-col gap-2 p-4 sm:flex-row`}>
           <input
             autoFocus
             type="text"
+            aria-label="Nome do novo treino"
             value={newWorkoutName}
             onChange={(e) => setNewWorkoutName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleAddWorkout();
-              if (e.key === "Escape") { setAddingWorkout(false); setNewWorkoutName(""); }
+              if (e.key === "Escape") cancelAdd();
             }}
-            placeholder="Nome do novo treino (ex: Treino A)"
-            className="flex-1 px-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            placeholder="Nome do novo treino (ex.: Treino A)"
+            className={inputClass(false, "flex-1")}
           />
-          <button
-            onClick={handleAddWorkout}
-            disabled={savingNewWorkout || !newWorkoutName.trim()}
-            className="px-4 py-2 rounded-xl bg-pink-600 text-white text-sm font-medium disabled:opacity-60 hover:bg-pink-700 transition"
-          >
-            {savingNewWorkout ? "..." : "Adicionar"}
-          </button>
-          <button
-            onClick={() => { setAddingWorkout(false); setNewWorkoutName(""); }}
-            className="px-3 py-2 rounded-xl border border-gray-200 text-sm hover:bg-gray-50 transition"
-          >
-            Cancelar
-          </button>
+          <div className="flex gap-2">
+            <button type="button" onClick={cancelAdd} className={buttonClass("secondary", "md", "flex-1 sm:flex-none")}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleAddWorkout}
+              disabled={savingNewWorkout || !newWorkoutName.trim()}
+              className={buttonClass("primary", "md", "flex-1 sm:flex-none")}
+            >
+              {savingNewWorkout ? "Adicionando…" : "Adicionar"}
+            </button>
+          </div>
         </div>
       ) : (
-        <button
-          onClick={() => setAddingWorkout(true)}
-          className="w-full py-3 rounded-2xl border-2 border-dashed border-pink-300 text-pink-600 font-medium hover:bg-pink-50 transition"
-        >
-          + Adicionar Treino
+        <button type="button" onClick={() => setAddingWorkout(true)} className={dashedAddClass}>
+          <IconPlus width={18} height={18} />
+          Adicionar treino
         </button>
       )}
     </div>
@@ -764,6 +714,7 @@ function UsersTab({
   const [selectedUserId, setSelectedUserId] = useState("");
   const [linking, setLinking] = useState(false);
   const [unlinkingId, setUnlinkingId] = useState<string | null>(null);
+  const [userToUnlink, setUserToUnlink] = useState<WorkoutSheetUser | null>(null);
 
   const linkedUserIds = new Set(sheet.WorkoutSheetUsers.map((wsu) => wsu.userId));
   const availableUsers = allUsers.filter(
@@ -802,8 +753,9 @@ function UsersTab({
     }
   };
 
-  const handleUnlink = async (userId: string) => {
-    if (!confirm("Desvincular este usuário da ficha?")) return;
+  const handleUnlink = async () => {
+    if (!userToUnlink) return;
+    const { userId } = userToUnlink;
     setUnlinkingId(userId);
     try {
       await unLinkSheetToUser({ userId, workoutSheetId: sheet.id });
@@ -816,81 +768,83 @@ function UsersTab({
       toast.error("Erro ao desvincular usuário.");
     } finally {
       setUnlinkingId(null);
+      setUserToUnlink(null);
     }
   };
 
   return (
     <div className="space-y-4">
-      {/* Add user */}
-      <div className="bg-white rounded-2xl shadow-sm p-5">
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Vincular novo usuário</h3>
+      <div className={`${cardClass} p-5`}>
+        <label htmlFor="link-user" className="mb-3 block text-sm font-bold text-ink">Vincular aluno</label>
         {availableUsers.length === 0 ? (
-          <p className="text-sm text-gray-400">Todos os usuários já estão vinculados a esta ficha.</p>
+          <p className="text-sm text-muted">Todos os alunos já estão vinculados a esta ficha.</p>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <select
+              id="link-user"
               value={selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
-              className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white"
+              className={inputClass(false, "appearance-auto flex-1")}
             >
-              <option value="">Selecione um usuário...</option>
+              <option value="">Selecione um aluno…</option>
               {availableUsers.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name} ({u.username})
                 </option>
               ))}
             </select>
-            <button
-              onClick={handleLink}
-              disabled={linking || !selectedUserId}
-              className="px-4 py-2.5 rounded-xl bg-pink-600 text-white text-sm font-medium hover:bg-pink-700 disabled:opacity-60 transition"
-            >
-              {linking ? "Vinculando..." : "Vincular"}
+            <button type="button" onClick={handleLink} disabled={linking || !selectedUserId} className={buttonClass("primary")}>
+              {linking ? "Vinculando…" : "Vincular"}
             </button>
           </div>
         )}
       </div>
 
-      {/* Current users */}
-      <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-gray-100">
-          <h3 className="text-sm font-semibold text-gray-700">
-            Usuários vinculados ({sheet.WorkoutSheetUsers.length})
-          </h3>
+      <div className={`${cardClass} overflow-hidden`}>
+        <div className="flex items-baseline justify-between border-b border-line px-5 py-3">
+          <h3 className="text-sm font-bold text-ink">Alunos vinculados</h3>
+          <span className="text-sm text-muted tabular-nums">{sheet.WorkoutSheetUsers.length}</span>
         </div>
 
         {sheet.WorkoutSheetUsers.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-8">
-            Nenhum usuário vinculado a esta ficha.
-          </p>
+          <p className="py-8 text-center text-sm text-muted">Nenhum aluno vinculado a esta ficha.</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-line">
             {sheet.WorkoutSheetUsers.map((wsu) => (
-              <li
-                key={wsu.userId}
-                className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50 transition group"
-              >
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-gray-800 text-sm">{wsu.user.name}</p>
-                  <p className="text-xs text-gray-400">
-                    @{wsu.user.username} • Vinculado em{" "}
-                    {new Date(wsu.createdAt).toLocaleDateString("pt-BR")}
+              <li key={wsu.userId} className="flex items-center gap-3 px-5 py-3">
+                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand-strong">
+                  {wsu.user.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-ink">{wsu.user.name}</p>
+                  <p className="text-sm text-muted">
+                    @{wsu.user.username} · vinculado em {new Date(wsu.createdAt).toLocaleDateString("pt-BR")}
                   </p>
                 </div>
                 <button
-                  onClick={() => handleUnlink(wsu.userId)}
+                  type="button"
+                  onClick={() => setUserToUnlink(wsu)}
                   disabled={unlinkingId === wsu.userId}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 border border-red-200 hover:bg-red-50 disabled:opacity-50 transition opacity-0 group-hover:opacity-100"
-                  title="Desvincular usuário"
+                  className={buttonClass("danger", "sm")}
                 >
-                  <IconUserMinus />
-                  {unlinkingId === wsu.userId ? "..." : "Desvincular"}
+                  <IconUserMinus width={16} height={16} />
+                  <span className="hidden sm:inline">{unlinkingId === wsu.userId ? "Removendo…" : "Desvincular"}</span>
+                  <span className="sr-only sm:hidden">Desvincular {wsu.user.name}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={!!userToUnlink}
+        onClose={() => setUserToUnlink(null)}
+        onConfirm={handleUnlink}
+        title="Desvincular aluno"
+        message={`${userToUnlink?.user.name} deixará de ver esta ficha. Deseja continuar?`}
+        confirmLabel="Desvincular"
+      />
     </div>
   );
 }
@@ -907,6 +861,7 @@ export default function EditWorkoutSheetPage() {
   const [loading, setLoading] = useState(true);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [activeTab, setActiveTab] = useState<Tab>("info");
+  const panelId = useId();
 
   const load = useCallback(async () => {
     try {
@@ -934,89 +889,82 @@ export default function EditWorkoutSheetPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-gray-500 animate-pulse">Carregando ficha...</div>
-      </div>
+      <>
+        <PageHeader onBack={handleBack} title="Editar ficha" />
+        <LoadingState rows={4} label="Carregando ficha…" />
+      </>
     );
   }
 
   if (!sheet) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
-        <p className="text-gray-600">Ficha não encontrada.</p>
-        <button onClick={handleBack} className="text-pink-600 underline text-sm">
-          Voltar para fichas
-        </button>
-      </div>
+      <>
+        <PageHeader onBack={handleBack} title="Editar ficha" />
+        <EmptyState
+          title="Ficha não encontrada"
+          action={<button type="button" onClick={handleBack} className={buttonClass("secondary")}>Voltar para as fichas</button>}
+        />
+      </>
     );
   }
 
   const TABS: { key: Tab; label: string; count?: number }[] = [
     { key: "info", label: "Informações" },
     { key: "workouts", label: "Treinos", count: sheet.workouts.length },
-    { key: "users", label: "Usuários", count: sheet.WorkoutSheetUsers.length },
+    { key: "users", label: "Alunos", count: sheet.WorkoutSheetUsers.length },
   ];
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 to-white pb-16">
-      <div className="max-w-3xl mx-auto px-4 pt-6">
-        {/* Header */}
-        <div className="flex items-start gap-3 mb-6">
-          <button
-            onClick={handleBack}
-            className="mt-1 p-2 rounded-full hover:bg-pink-100 text-pink-600 transition flex-shrink-0"
-            aria-label="Voltar"
-          >
-            <IconBack />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-gray-800 truncate">{sheet.name}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <span
-                className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full ${
-                  sheet.isActive
-                    ? "bg-green-100 text-green-700"
-                    : "bg-gray-100 text-gray-500"
-                }`}
-              >
-                {sheet.isActive ? "Ativa" : "Inativa"}
-              </span>
-              <span className="text-xs text-gray-400">
-                {sheet.type === "default" ? "Padrão" : "Personalizada"}
-              </span>
-            </div>
-          </div>
-        </div>
+  const onTabKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next = (index + (e.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
+    setActiveTab(TABS[next].key);
+    document.getElementById(`tab-${TABS[next].key}`)?.focus();
+  };
 
-        {/* Tabs */}
-        <div className="flex gap-1 bg-pink-100/50 p-1 rounded-2xl mb-6">
-          {TABS.map((tab) => (
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        onBack={handleBack}
+        eyebrow="Editar ficha"
+        title={sheet.name}
+        description={
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${sheet.isActive ? "bg-green-600" : "bg-gray-300"}`} />
+            {sheet.isActive ? "Ativa" : "Inativa"} · {sheet.type === "default" ? "Padrão" : "Personalizada"}
+          </span>
+        }
+      />
+
+      <div role="tablist" aria-label="Seções da ficha" className="mb-6 grid grid-cols-3 gap-1 rounded-full border border-line bg-white p-1">
+        {TABS.map((tab, i) => {
+          const selected = activeTab === tab.key;
+          return (
             <button
               key={tab.key}
+              id={`tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={panelId}
+              tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tab.key)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-sm font-medium transition ${
-                activeTab === tab.key
-                  ? "bg-white text-pink-600 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
+              onKeyDown={(e) => onTabKeyDown(e, i)}
+              className={`flex h-10 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold transition-colors ${focusRingClass} ${
+                selected ? "bg-ink text-white" : "text-muted hover:text-ink"
               }`}
             >
+              {tab.key === "users" && <IconUsers width={16} height={16} className="hidden sm:block" />}
               {tab.label}
               {tab.count !== undefined && (
-                <span
-                  className={`text-xs rounded-full px-1.5 py-0.5 ${
-                    activeTab === tab.key
-                      ? "bg-pink-100 text-pink-600"
-                      : "bg-gray-200 text-gray-500"
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                <span className={`text-xs tabular-nums ${selected ? "text-white/70" : "text-muted/80"}`}>{tab.count}</span>
               )}
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
 
-        {/* Content */}
+      <div id={panelId} role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
         {activeTab === "info" && (
           <InfoTab sheet={sheet} onUpdate={setSheet} />
         )}

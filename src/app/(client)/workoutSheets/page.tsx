@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import Logo from '../../../assets/logo.png';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { listWorkoutSheetsClient } from '../../../services/workoutSheetService';
+import { IconChevronRight, IconDumbbell } from '@/components/landing/icons';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, LoadingState } from '@/components/ui/States';
+import { buttonClass, focusRingClass } from '@/components/ui/styles';
 
 interface WorkoutSheet {
   id: string;
@@ -17,84 +19,69 @@ interface WorkoutSheet {
 
 export default function WorkoutSheetsPage() {
   const [sheets, setSheets] = useState<WorkoutSheet[]>([]);
-  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    async function fetchSheets() {
-      try {
-        const data = await listWorkoutSheetsClient();
-        setSheets(data);
-      } catch (error) {
-        console.error('Erro ao buscar fichas de treino:', error);
-      }
+  const fetchSheets = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const data = await listWorkoutSheetsClient();
+      setSheets(data);
+    } catch (error) {
+      console.error('Erro ao buscar fichas de treino:', error);
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
-    fetchSheets();
   }, []);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-100 to-pink-50">
-      {/* Header */}
-      <header className="flex items-center justify-between bg-white/80 backdrop-blur-md px-6 py-4 shadow-md">
-        <div className="flex items-center space-x-3">
-          <Image src={Logo} alt="Logo" width={40} height={40} />
-          <h1 className="text-2xl font-bold text-pink-600">ESPAÇO FITNESS</h1>
-        </div>
-        <button
-          className="text-white bg-pink-600 hover:bg-pink-700 px-4 py-2 rounded-full transition"
-          onClick={() => router.push('/dashboard')}
-        >
-          Voltar
-        </button>
-      </header>
+  useEffect(() => {
+    fetchSheets();
+  }, [fetchSheets]);
 
-      {/* Conteúdo */}
-      <main className="p-8">
-        <h2 className="text-2xl font-semibold text-gray-800 mb-6">Fichas de Treino</h2>
-        {sheets.length === 0 ? (
-          <p className="text-gray-600">Nenhuma ficha encontrada.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {sheets.map(sheet => (
-              <div
-                key={sheet.id}
-                onClick={() => router.push(`/workoutSheets/${sheet.id}`)}
-                className="
-                  cursor-pointer bg-white p-6 rounded-2xl shadow-lg
-                  hover:shadow-xl transform hover:-translate-y-1 transition
-                  flex flex-col justify-between
-                "
+  return (
+    <>
+      <PageHeader backHref="/dashboard" title="Fichas de treino" description="Toque em uma ficha para ver os treinos e exercícios." />
+
+      {loading ? (
+        <LoadingState rows={3} label="Carregando fichas de treino…" />
+      ) : failed ? (
+        <EmptyState
+          title="Não foi possível carregar suas fichas"
+          text="Verifique sua conexão e tente novamente."
+          action={<button type="button" onClick={fetchSheets} className={buttonClass('secondary')}>Tentar novamente</button>}
+        />
+      ) : sheets.length === 0 ? (
+        <EmptyState
+          icon={<IconDumbbell width={26} height={26} />}
+          title="Você ainda não tem fichas de treino"
+          text="Fale com seu instrutor para receber sua primeira ficha."
+        />
+      ) : (
+        <ul className="space-y-3">
+          {sheets.map((sheet) => (
+            <li key={sheet.id}>
+              <Link
+                href={`/workoutSheets/${sheet.id}`}
+                className={`group flex items-center gap-4 rounded-2xl border border-line bg-white p-4 transition-[border-color,box-shadow] hover:border-brand-line hover:shadow-lg hover:shadow-brand/5 sm:p-5 ${focusRingClass}`}
               >
-                <div>
-                  <h3 className="text-xl font-bold text-pink-600 mb-2">{sheet.name}</h3>
-                  <p className="text-gray-700">
-                    Status:{' '}
-                    <span
-                      className={
-                        sheet.isActive
-                          ? "text-green-600 font-semibold"
-                          : "text-red-600 font-semibold"
-                      }
-                    >
-                      {sheet.isActive ? 'Ativa' : 'Inativa'}
-                    </span>
-                  </p>
-                </div>
-                <div className="mt-4">
-                  <button
-                    className="
-                      w-full text-center py-2 rounded-lg font-medium
-                      bg-pink-600 text-white hover:bg-pink-700 transition
-                    "
-                  >
-                    Ver Detalhes
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </main>
-    </div>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <IconDumbbell width={22} height={22} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-semibold text-ink">{sheet.name}</span>
+                  <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
+                    <span aria-hidden="true" className={`h-2 w-2 rounded-full ${sheet.isActive ? 'bg-green-600' : 'bg-gray-300'}`} />
+                    {sheet.isActive ? 'Ficha ativa' : 'Ficha inativa'}
+                  </span>
+                </span>
+                <IconChevronRight className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
-

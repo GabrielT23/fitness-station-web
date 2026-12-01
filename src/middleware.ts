@@ -9,7 +9,7 @@ export function middleware(req: NextRequest) {
   // Com refresh token a sessão continua válida: o cliente renova o access token sozinho.
   const token = accessToken || refreshToken;
 
-  const publicRoutes = ["/login", "/privacidade"];
+  const publicRoutes = ["/", "/login", "/privacidade"];
 
   // Se o usuário NÃO estiver autenticado e tentar acessar uma página protegida
   if (!token && !publicRoutes.includes(pathname)) {
@@ -18,10 +18,6 @@ export function middleware(req: NextRequest) {
 
   // Se o usuário ESTIVER autenticado e tentar acessar a página de login, redireciona para o dashboard
   if (token && userType === "client" && pathname === "/login") {
-    return NextResponse.redirect(new URL("/dashboard", req.url));
-  }
-
-  if (token && userType === "client" && pathname === "/") {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
@@ -34,8 +30,8 @@ export function middleware(req: NextRequest) {
   return NextResponse.next();
 }
 
-// Aplicar o middleware para todas as páginas, exceto assets estáticos e API pública
+// Aplicar o middleware para todas as páginas, exceto assets estáticos e arquivos de public/
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|webp|ico)$).*)"],
 };
 
