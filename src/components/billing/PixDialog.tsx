@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { getApiErrorMessage } from "@/libs/apiError";
+import { apiMessage, cpfError, emailError, formatCpf, onlyDigits } from "@/libs/personalData";
 import {
   createPixPayment,
   getMyInvoices,
@@ -42,6 +42,8 @@ export function PixDialog({ invoice, onClose, onPaid }: Props) {
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [cpfErr, setCpfErr] = useState<string | null>(null);
+  const [emailErr, setEmailErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [qr, setQr] = useState<{ code: string; base64: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -68,20 +70,25 @@ export function PixDialog({ invoice, onClose, onPaid }: Props) {
     }
   }, [stopWatching]);
 
-  const generate = useCallback(async (invoiceId: string, rawCpf: string, mail: string) => {
-    const cleanCpf = rawCpf.replace(/\D/g, "");
+  const generate = useCallback(async (invoiceId: string, rawCpf: string, rawMail: string) => {
+    const cleanCpf = onlyDigits(rawCpf);
+    const mail = rawMail.trim();
     setBusy(true);
     setFormError(null);
     try {
-      await updateMyProfile({ cpf: cleanCpf, email: mail }).catch(() => {});
       const result = await createPixPayment(invoiceId, cleanCpf, mail);
+      // Saved only after Mercado Pago accepted them, so invalid data never reaches the profile.
+      await updateMyProfile({ cpf: cleanCpf, email: mail }).catch(() => {});
       setQr({ code: result.qrCode, base64: result.qrCodeBase64 });
       setStep("qr");
       stopWatching();
       pollRef.current = setInterval(() => void checkPaid(invoiceId), POLL_MS);
       timeoutRef.current = setTimeout(() => { stopWatching(); setStep("timeout"); }, PIX_TIMEOUT_MS);
     } catch (err) {
-      setFormError(getApiErrorMessage(err, "Não foi possível gerar o PIX."));
+      const msg = apiMessage(err);
+      setFormError(msg ?? "Não foi possível gerar o PIX. Confira se o CPF e o e-mail estão corretos e tente novamente.");
+      if (msg && /cpf|identification/i.test(msg)) setCpfErr("O Mercado Pago recusou este CPF. Confira os números.");
+      if (msg && /e-?mail/i.test(msg)) setEmailErr(msg);
       setStep("form");
     } finally {
       setBusy(false);
@@ -95,16 +102,25 @@ export function PixDialog({ invoice, onClose, onPaid }: Props) {
     setQr(null);
     setCopied(false);
     setFormError(null);
+    setCpfErr(null);
+    setEmailErr(null);
     getMyProfile()
       .catch(() => ({ cpf: null, email: null }))
       .then((profile) => {
         if (cancelled) return;
         const knownCpf = profile.cpf ?? "";
         const knownEmail = profile.email ?? "";
-        setCpf(knownCpf);
+        setCpf(formatCpf(knownCpf));
         setEmail(knownEmail);
-        if (knownCpf && knownEmail) void generate(invoice.id, knownCpf, knownEmail);
-        else setStep("form");
+        const savedCpfErr = knownCpf ? cpfError(knownCpf) : null;
+        const savedEmailErr = knownEmail ? emailError(knownEmail) : null;
+        if (knownCpf && knownEmail && !savedCpfErr && !savedEmailErr) {
+          void generate(invoice.id, knownCpf, knownEmail);
+        } else {
+          if (savedCpfErr) setCpfErr(`O CPF salvo no seu perfil é inválido. ${savedCpfErr}`);
+          if (savedEmailErr) setEmailErr(`O e-mail salvo no seu perfil é inválido. ${savedEmailErr}`);
+          setStep("form");
+        }
       });
     return () => { cancelled = true; stopWatching(); };
   }, [invoice, generate, stopWatching]);
@@ -120,8 +136,12 @@ export function PixDialog({ invoice, onClose, onPaid }: Props) {
   const submitForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoice) return;
-    if (cpf.replace(/\D/g, "").length !== 11) { setFormError("CPF inválido. Informe os 11 dígitos."); return; }
-    if (!email.includes("@")) { setFormError("E-mail inválido."); return; }
+    const nextCpfErr = cpfError(cpf, true);
+    const nextEmailErr = emailError(email, true);
+    setCpfErr(nextCpfErr);
+    setEmailErr(nextEmailErr);
+    setFormError(null);
+    if (nextCpfErr || nextEmailErr) return;
     void generate(invoice.id, cpf, email);
   };
 
@@ -187,11 +207,36 @@ export function PixDialog({ invoice, onClose, onPaid }: Props) {
             )}
             <div>
               <label htmlFor={`${uid}-cpf`} className={labelClass}>CPF</label>
-              <input id={`${uid}-cpf`} inputMode="numeric" autoComplete="off" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" className={inputClass()} />
+              <input
+                id={`${uid}-cpf`}
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                value={cpf}
+                onChange={(e) => { setCpf(formatCpf(e.target.value)); setCpfErr(null); }}
+                onBlur={() => setCpfErr(cpfError(cpf))}
+                placeholder="000.000.000-00"
+                aria-invalid={cpfErr ? "true" : undefined}
+                aria-describedby={cpfErr ? `${uid}-cpf-err` : undefined}
+                className={inputClass(!!cpfErr)}
+              />
+              {cpfErr && <p id={`${uid}-cpf-err`} className="mt-1.5 text-sm text-red-700">{cpfErr}</p>}
             </div>
             <div>
               <label htmlFor={`${uid}-email`} className={labelClass}>E-mail</label>
-              <input id={`${uid}-email`} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" className={inputClass()} />
+              <input
+                id={`${uid}-email`}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setEmailErr(null); }}
+                onBlur={() => setEmailErr(emailError(email))}
+                placeholder="voce@email.com"
+                aria-invalid={emailErr ? "true" : undefined}
+                aria-describedby={emailErr ? `${uid}-email-err` : undefined}
+                className={inputClass(!!emailErr)}
+              />
+              {emailErr && <p id={`${uid}-email-err`} className="mt-1.5 text-sm text-red-700">{emailErr}</p>}
             </div>
           </form>
         )}
